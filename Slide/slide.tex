@@ -1,0 +1,705 @@
+% ==============================================================================
+% Slide thuyết trình Beamer (Theme Madrid, tỉ lệ 16:9)
+% Đồng bộ 1-1 với script_thuyet_trinh.md và số liệu trong main.tex
+%
+% Hướng dẫn biên dịch trên Overleaf:
+%   1. Tải toàn bộ thư mục Slide/ (gồm slide.tex và thư mục con hinh/) lên Overleaf
+%   2. Hỗ trợ cả XeLaTeX (khuyến nghị, đồng bộ với main.tex) và pdfLaTeX:
+%      Overleaf Menu -> Compiler -> XeLaTeX (hoặc pdfLaTeX) | Main document -> slide.tex
+% ==============================================================================
+\documentclass[aspectratio=169,10pt,xcolor=table]{beamer}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T5]{fontenc}
+  \usepackage[vietnamese]{babel}
+\else
+  \usepackage{fontspec}
+  \usepackage[vietnamese]{babel}
+  \IfFontExistsTF{Noto Sans}{
+    \setsansfont{Noto Sans}[Scale=0.92]
+  }{
+    \IfFontExistsTF{Liberation Sans}{
+      \setsansfont{Liberation Sans}[Scale=0.92]
+    }{
+      \IfFontExistsTF{DejaVu Sans}{
+        \setsansfont{DejaVu Sans}[Scale=0.88]
+      }{}
+    }
+  }
+  \IfFontExistsTF{DejaVu Sans Mono}{
+    \setmonofont{DejaVu Sans Mono}[Scale=0.85]
+  }{}
+\fi
+
+\usetheme{Madrid}
+\usecolortheme{default}
+% \setbeamertemplate{navigation symbols}{} % Bỏ ghi chú dòng này nếu muốn ẩn thanh điều hướng góc dưới phải
+
+\usepackage{amsmath,amssymb,booktabs,array,graphicx,tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+% Nén nhẹ khoảng cách itemize để hiển thị thoáng trên 16:9
+\setlength{\leftmargini}{1.2em}
+\setlength{\leftmarginii}{1.0em}
+
+% Định nghĩa màu nhấn bổ sung đồng bộ bảng màu Madrid
+\definecolor{hcmutblue}{RGB}{51,51,179}
+\definecolor{accentred}{RGB}{185,28,28}
+\definecolor{accentgreen}{RGB}{0,122,51}
+
+% Thông tin trang bìa & thanh tiêu đề/chân trang Madrid
+\title[Dự đoán tái nhập viện bệnh nhân đái tháo đường]{%
+  Dự đoán tái nhập viện của bệnh nhân đái tháo đường\\
+  bằng các mô hình học máy}
+\subtitle{Báo cáo Bài tập lớn --- Máy học cơ bản và ứng dụng}
+\author[Tổ 10 - Nhóm L01]{%
+  Hồ Bá Chiến (2310346) \quad\textbullet\quad
+  Trịnh Hoàng Dũng (2310575) \quad\textbullet\quad
+  Phạm Lê Minh Sơn (2312977)}
+\institute[HCMUT]{%
+  Khoa Điện -- Điện tử, Trường Đại học Bách khoa TP.HCM\\
+  \vspace{2pt}
+  \textbf{Giảng viên hướng dẫn:} PhD. Võ Tuấn Kiệt}
+\date[11/2026]{Thành phố Hồ Chí Minh, tháng 11/2026}
+\titlegraphic{\includegraphics[width=2.8cm,height=1.4cm,keepaspectratio]{hinh/logo_bk.png}}
+
+% ==============================================================================
+\begin{document}
+
+% ------------------------------------------------------------------------------
+% SLIDE 1: TRANG BÌA (Người 1 - Trịnh Hoàng Dũng)
+% ------------------------------------------------------------------------------
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ==============================================================================
+% PHẦN 1: TRỊNH HOÀNG DŨNG (Slides 2 - 6)
+% ==============================================================================
+\section{1. Đặt vấn đề, Dữ liệu \& Bài toán đa lớp}
+
+% ------------------------------------------------------------------------------
+% SLIDE 2: ĐẶT VẤN ĐỀ, MỤC TIÊU & NGHIÊN CỨU LIÊN QUAN
+% ------------------------------------------------------------------------------
+\subsection{Đặt vấn đề \& Nghiên cứu}
+\begin{frame}{Đặt vấn đề, Mục tiêu \& Nghiên cứu liên quan}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Bài toán thực tế \& Hai hướng dự đoán}
+        \begin{itemize}
+          \item Đái tháo đường là bệnh mạn tính; \textbf{tái nhập viện trong 30 ngày} làm tăng chi phí và quá tải bệnh viện.
+          \item Bộ dữ liệu \textit{Diabetes 130-US hospitals (1999--2008)}: 101.766 lượt nhập viện, 50 thuộc tính.
+          \item \textbf{Bài toán đa lớp (\texttt{y\_multi}):}
+            \begin{itemize}
+              \item \texttt{<30} (trọng tâm), \texttt{>30}, \texttt{NO}.
+            \end{itemize}
+          \item \textbf{Bài toán nhị phân (\texttt{y\_bin}):}
+            \begin{itemize}
+              \item \texttt{Readmitted} (\texttt{<30} hoặc \texttt{>30}) vs \texttt{NO}.
+            \end{itemize}
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{block}{Khảo sát nghiên cứu liên quan}
+        \scriptsize
+        \begin{itemize}
+          \item \textbf{Dữ liệu nhỏ (Pima $\sim$700):} Accuracy 84--90\% nhưng dễ overfit, khó khái quát hóa.
+          \item \textbf{EHR lớn:} Brisimi et al. (2019, 40k mẫu, $\sim$89\%); Hasan et al. (2020) đề xuất Ensemble theo trọng số AUC.
+          \item \textbf{Cùng bộ 130 bệnh viện:} Strack et al. (2014); Wang (CS229) dùng PCA 2.500 $\rightarrow$ 60: đa lớp 38--40\%, nhị phân 60--63\%.
+        \end{itemize}
+      \end{block}
+      \begin{exampleblock}{Đóng góp \& hướng đi của nhóm}
+        \scriptsize
+        \begin{itemize}
+          \item Giữ riêng nhãn \texttt{<30}; đánh giá bằng \textbf{Macro-F1} và \textbf{AUC}.
+          \item Kiểm chứng nút thắt \textbf{PCA 60 chiều} và phân tích \textbf{Feature Importance} trên dữ liệu gốc.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 3: MÔ TẢ DỮ LIỆU GỐC & QUY TRÌNH TIỀN XỬ LÝ
+% ------------------------------------------------------------------------------
+\subsection{Dữ liệu \& Tiền xử lý}
+\begin{frame}{Dữ liệu gốc \& Quy trình tiền xử lý (Bước 01--04)}
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.22cm,
+    stepbox/.style={
+      rectangle, rounded corners=3pt, draw=hcmutblue!80, fill=hcmutblue!8,
+      align=center, font=\scriptsize, inner sep=3.5pt, minimum height=0.82cm
+    },
+    arr/.style={->, >=stealth, thick, hcmutblue!80}
+  ]
+    \node[stepbox] (s0) {\textbf{Gốc}\\101.766 $\times$ 50};
+    \node[stepbox, right=of s0] (s1) {\textbf{01. Bỏ 3 ID}\\101.766 $\times$ 47};
+    \node[stepbox, right=of s1] (s2) {\textbf{02. Khuyết $>$50\%}\\101.766 $\times$ 44};
+    \node[stepbox, right=of s2] (s3) {\textbf{03. Lọc 1.522 dòng}\\100.244 dòng};
+    \node[stepbox, right=of s3, fill=hcmutblue!16] (s4) {\textbf{Chia 80/20}\\Train 79.726\\Test 20.518};
+    \draw[arr] (s0)--(s1); \draw[arr] (s1)--(s2); \draw[arr] (s2)--(s3); \draw[arr] (s3)--(s4);
+  \end{tikzpicture}
+
+  \vspace{0.18cm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{4 thách thức của dữ liệu gốc}
+        \scriptsize
+        \begin{itemize}
+          \item \textbf{Khuyết nhiều:} \texttt{weight} (96,86\%), \texttt{max\_glu\_serum} (94,75\%), \texttt{A1Cresult} (83,28\%) $\rightarrow$ loại bỏ; \texttt{medical\_specialty} (49,08\%) $\rightarrow$ nhãn \texttt{Missing}.
+          \item \textbf{Phân loại bậc cao:} \texttt{diag\_1..3} có 716--789 mã ICD-9.
+          \item \textbf{Class imbalance:} \texttt{<30} chỉ chiếm $\approx$ 11,2\%.
+          \item \textbf{Trùng bệnh nhân:} 101.766 lượt / 71.518 bệnh nhân.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{block}{Phân bố nhãn sau chia tách}
+        \scriptsize
+        \centering
+        \begin{tabular}{lrrrr}
+          \toprule
+          \textbf{Tập} & \textbf{Số dòng} & \textbf{\texttt{NO}} & \textbf{\texttt{>30}} & \textbf{\texttt{<30}} \\
+          \midrule
+          Train & 79.726 & 53,81\% & 35,03\% & \textbf{11,16\%} \\
+          Test  & 20.518 & 53,23\% & 35,30\% & \textbf{11,47\%} \\
+          \bottomrule
+        \end{tabular}
+      \end{block}
+      \begin{alertblock}{Chống Data Leakage}
+        \scriptsize
+        Dùng \texttt{StratifiedGroupKFold} theo \texttt{patient\_nbr} (kiểm chứng bằng \texttt{assert}): mỗi bệnh nhân chỉ nằm ở train hoặc test.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 4: MÃ HÓA ONE-HOT & PHÂN TÍCH NÚT THẮT PCA
+% ------------------------------------------------------------------------------
+\subsection{One-Hot \& PCA}
+\begin{frame}{Mã hóa One-Hot \& Phân tích nút thắt PCA (Bước 04--06)}
+  \centering
+  \includegraphics[width=0.92\linewidth,height=0.47\textheight,keepaspectratio]{hinh/eigenvalues.png}
+
+  \vspace{0.12cm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{One-Hot \& PCA trên correlation matrix}
+        \scriptsize
+        \begin{itemize}
+          \item \textbf{One-Hot (fit trên train):} 8 biến số + 35 biến phân loại $\rightarrow$ \textbf{2.396 cột thưa} (\texttt{diag\_1..3} chiếm 2.174 cột $\approx$ 91\%).
+          \item Bỏ 2 cột hằng số (\texttt{examide\_No}, \texttt{citoglipton\_No}) $\rightarrow$ PCA chạy trên \textbf{2.394 chiều}.
+          \item Scale phương sai 1 để biến số không lấn át biến 0/1.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{alertblock}{Phát hiện quan trọng: Nút thắt PCA}
+        \scriptsize
+        \begin{itemize}
+          \item \textbf{60 thành phần chính} chỉ giữ \textbf{5,55\%} tổng phương sai!
+          \item Cần \textbf{1.662 PC} cho 80\% và \textbf{2.115 PC} cho 95\%.
+          \item \textbf{Nguyên nhân:} Chuẩn hóa correlation matrix khuếch đại dao động của hàng nghìn mã ICD-9 hiếm lên ngang cột phổ biến $\rightarrow$ phương sai trải đều, mất nhiều thông tin.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 5: BÀI TOÁN ĐA LỚP - CÀI ĐẶT k-NN & SOFTMAX REGRESSION
+% ------------------------------------------------------------------------------
+\subsection{k-NN \& Softmax}
+\begin{frame}{Bài toán đa lớp: Cài đặt k-NN \& Softmax Regression}
+  \begin{block}{Giao thức thực nghiệm thống nhất}
+    \small
+    Tách \textbf{20\% tập train} (15.946 dòng) làm validation (\texttt{random\_state = 42}); chọn hyperparameter tối ưu theo \textbf{Macro-F1} trên validation; huấn luyện lại trên toàn bộ train và đánh giá tập test \textbf{1 lần duy nhất}.
+  \end{block}
+
+  \vspace{0.1cm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.50\textwidth}
+      \begin{block}{Hai mô hình tự cài đặt bằng NumPy}
+        \scriptsize
+        \begin{itemize}
+          \item \textbf{k-NN (bước 07a):}
+            \begin{itemize}
+              \item Khoảng cách Euclid, majority voting, tính theo lô 1.024 điểm.
+              \item Quét $k \in \{1, 3, 5, \dots, 51\}$ (26 giá trị).
+            \end{itemize}
+          \item \textbf{Softmax Regression (bước 07b):}
+            \begin{itemize}
+              \item $P(y=c\mid x) = \dfrac{e^{w_c^\top x + b_c}}{\sum_j e^{w_j^\top x + b_j}}$, Cross-Entropy + $L_2$.
+              \item Full-batch Gradient Descent 500 vòng; quét $\text{lr} \in \{0{,}001; 0{,}01; 0{,}1; 0{,}5\}$ và $\lambda \in \{0; 10^{-3}; 10^{-2}\}$ (12 cấu hình).
+            \end{itemize}
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{exampleblock}{Thí nghiệm đối chứng: Chưa scale vs Đã scale}
+        \scriptsize
+        \begin{itemize}
+          \item Chạy cả 2 mô hình trên \textbf{cùng 60 PC}:
+            \begin{enumerate}
+              \item \textbf{Chưa scale:} giữ thứ bậc phương sai theo trị riêng.
+              \item \textbf{Đã scale (\texttt{StandardScaler}):} đưa 60 PC về trung bình 0, độ lệch chuẩn 1.
+            \end{enumerate}
+          \item \textbf{Mục tiêu kiểm chứng:} Đánh giá tác động của việc cân bằng phương sai giữa các PC đầu và PC cuối nhiều nhiễu.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 6: KẾT QUẢ BÀI TOÁN ĐA LỚP & CONFUSION MATRIX
+% ------------------------------------------------------------------------------
+\subsection{Kết quả đa lớp}
+\begin{frame}{Kết quả bài toán đa lớp \& Confusion Matrix}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.54\textwidth}
+      \scriptsize
+      \begin{tabular}{@{}llcccc@{}}
+        \toprule
+        \textbf{Mô hình} & \textbf{Dữ liệu} & \textbf{Tham số} & \textbf{Acc} & \textbf{Macro-F1} & \textbf{Rec \texttt{<30}} \\
+        \midrule
+        k-NN & Chưa scale & $k=5$ & 0,4860 & \textbf{0,3807} & \textbf{10,8\%} \\
+        k-NN & Đã scale   & $k=9$ & 0,5105 & 0,3718 & 4,9\% \\
+        Softmax & Chưa scale & lr=0,001 & 0,5337 & 0,3595 & 0,1\% \\
+        Softmax & Đã scale   & lr=0,5 & \textbf{0,5505} & 0,3323 & \textbf{0,0\%} \\
+        \midrule
+        \multicolumn{2}{@{}l}{\textit{Mốc luôn đoán \texttt{NO}}} & -- & \textit{0,5323} & \textit{0,2316} & \textit{0,0\%} \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.15cm}
+      \begin{alertblock}{Bài học rút ra trên 20.518 mẫu test}
+        \scriptsize
+        \begin{itemize}
+          \item \textbf{Accuracy cao $\neq$ mô hình tốt:} Softmax đã scale đạt 55,05\% nhưng đoán \texttt{NO} tới 83,1\% và chỉ đoán \texttt{<30} đúng \textbf{2 lần} trên toàn tập test.
+          \item \textbf{Scale giảm Macro-F1:} khuếch đại nhiễu ở các PC cuối (k-NN) và đẩy hội tụ sâu về lớp đa số \texttt{NO} (Softmax).
+          \item \textbf{k-NN chưa scale} có Macro-F1 (0,3807) và F1 \texttt{<30} (0,1327) cao nhất.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.73\textheight,keepaspectratio]{hinh/confusion_matrices.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% PHẦN 2: PHẠM LÊ MINH SƠN (Slides 7 - 11)
+% ==============================================================================
+\section{2. Mô hình phân loại \& Bài toán nhị phân}
+
+% ------------------------------------------------------------------------------
+% SLIDE 7: MÔ HÌNH CÂY - DECISION TREE & RANDOM FOREST
+% ------------------------------------------------------------------------------
+\subsection{DT \& Random Forest}
+\begin{frame}{Mô hình cây: Decision Tree \& Random Forest (Bước 08a--08b)}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Decision Tree (\texttt{gini}, 60 cấu hình)}
+        \scriptsize
+        \begin{itemize}
+          \item Quét \texttt{max\_depth} $\in \{2..20, \text{None}\}$, \texttt{min\_samples\_leaf} $\in \{1, 20, 100\}$ trên 60 PC chưa scale.
+        \end{itemize}
+        \vspace{3pt}
+        \centering
+        \begin{tabular}{@{}lcccc@{}}
+          \toprule
+          \textbf{Nhãn} & \textbf{Cấu hình} & \textbf{Val} & \textbf{Test Acc} & \textbf{F1/AUC} \\
+          \midrule
+          \texttt{y\_multi} & d=20, l=1 & 0,3717 & 0,4703 & 0,3662 \\
+          \texttt{y\_bin}   & \textbf{d=8, l=100} & 0,6162 & 0,5876 & \textbf{0,6140} \\
+          \bottomrule
+        \end{tabular}
+      \end{block}
+      \begin{alertblock}{Hiện tượng Overfitting ở cây đơn}
+        \scriptsize
+        Nếu để \texttt{max\_depth = None, leaf = 1}, điểm train gần 1 nhưng Val AUC của \texttt{y\_bin} tụt xuống \textbf{0,5430}.
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{block}{Random Forest (\texttt{sqrt}, 32 cấu hình)}
+        \scriptsize
+        \begin{itemize}
+          \item Quét \texttt{n\_estimators} $\in \{50, 100, 200, 400\}$, \texttt{max\_depth} $\in \{4..20, \text{None}\}$.
+        \end{itemize}
+        \vspace{3pt}
+        \centering
+        \begin{tabular}{@{}lcccc@{}}
+          \toprule
+          \textbf{Nhãn} & \textbf{Cấu hình} & \textbf{Val} & \textbf{Test Acc} & \textbf{F1/AUC} \\
+          \midrule
+          \texttt{y\_multi} & 50 cây, None & 0,3653 & 0,5492 & 0,3587 \\
+          \texttt{y\_bin}   & \textbf{400 cây, d=20} & 0,6542 & 0,6085 & \textbf{0,6537} \\
+          \bottomrule
+        \end{tabular}
+      \end{block}
+      \begin{exampleblock}{Sức mạnh của Bagging + Chọn $\sqrt{d}$ đặc trưng}
+        \scriptsize
+        Tăng lên 400 cây giảm phương sai rõ rệt, cho phép rừng sâu tới \texttt{d=20} mà không overfit $\rightarrow$ tăng \textbf{+0,040 AUC} so với DT.
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 8: MẠNG NƠ-RON MLP 120-60-20 & REGULARIZATION
+% ------------------------------------------------------------------------------
+\subsection{MLP 120-60-20}
+\begin{frame}{Mạng nơ-ron MLP 120--60--20 \& Regularization (Bước 09a)}
+  \begin{block}{Kiến trúc phễu \& Kết quả tối ưu (quét 12 cấu hình L2 \texttt{alpha} $\times$ \texttt{lr})}
+    \scriptsize
+    \textbf{Kiến trúc:} Input (60 PC đã scale) $\rightarrow$ Dense(120, ReLU) $\rightarrow$ Dense(60, ReLU) $\rightarrow$ Dense(20, ReLU) $\rightarrow$ Softmax/Sigmoid.
+    \textbf{Tối ưu:} Adam, L2 (\texttt{alpha}) + Early Stopping (10\% val, \texttt{patience=10}).
+    \quad $\bullet$ \texttt{y\_multi} (\texttt{alpha=1e-4, lr=0,01}, 25 ep): Test Acc \textbf{0,5647}, Macro-F1 0,3591.
+    \quad $\bullet$ \texttt{y\_bin} (\textbf{\texttt{alpha=0,1, lr=0,001}}, 28 ep): Test Acc \textbf{0,6212}, Test AUC \textbf{0,6683}.
+  \end{block}
+
+  \vspace{0.1cm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.41\textheight,keepaspectratio]{hinh/mlp_alpha_curve.png}
+      {\scriptsize\textit{Ảnh hưởng của \texttt{alpha}: mức \texttt{alpha=1} gây underfit rõ.}}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.41\textheight,keepaspectratio]{hinh/mlp_loss.png}
+      {\scriptsize\textit{Loss train \& validation accuracy theo epoch (dừng sớm).}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 9: AGGREGATE ENSEMBLE THEO TRỌNG SỐ AUC-ROC
+% ------------------------------------------------------------------------------
+\subsection{Aggregate Ensemble}
+\begin{frame}{Aggregate Ensemble theo trọng số AUC-ROC (Bước 09b)}
+  \begin{block}{Công thức kết hợp xác suất trên bài toán nhị phân (\texttt{y\_bin})}
+    \small
+    \[
+      w_i = \frac{\mathrm{AUC}_i}{\sum_{j=1}^{4}\mathrm{AUC}_j}, \qquad
+      p_{\text{ens}}(x) = \sum_{i=1}^{4} w_i\,p_i(x), \qquad
+      \hat{y} = \mathbb{1}[p_{\text{ens}}(x) \ge 0{,}5]
+    \]
+    {\scriptsize \textit{Lưu ý:} Toàn bộ $\mathrm{AUC}_i$ được tính trên \textbf{tập validation chung} (15.946 mẫu) để tuyệt đối tránh data leakage từ tập test.}
+  \end{block}
+
+  \vspace{0.1cm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Trọng số của 4 thành viên}
+        \scriptsize
+        \centering
+        \begin{tabular}{@{}lcccc@{}}
+          \toprule
+          \textbf{Mô hình} & \textbf{AUC val} & \textbf{$w_{\text{AUC}}$} & \textbf{$w$ đều} & \textbf{$w_{\text{AUC}-0,5}$} \\
+          \midrule
+          DT  & 0,6162 & 0,2395 & 0,2500 & 0,2028 \\
+          RF  & 0,6542 & 0,2543 & 0,2500 & 0,2693 \\
+          \textbf{MLP} & \textbf{0,6706} & \textbf{0,2607} & 0,2500 & \textbf{0,2979} \\
+          LR  & 0,6317 & 0,2456 & 0,2500 & 0,2300 \\
+          \bottomrule
+        \end{tabular}
+      \end{block}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{block}{So sánh 3 cách đặt trọng số trên Test}
+        \scriptsize
+        \centering
+        \begin{tabular}{@{}lccc@{}}
+          \toprule
+          \textbf{Cách đặt weight} & \textbf{AUC} & \textbf{Acc} & \textbf{F1} \\
+          \midrule
+          $w \propto \mathrm{AUC}$ & 0,6644 & 0,6192 & 0,5595 \\
+          Trung bình đều & 0,6639 & 0,6188 & 0,5584 \\
+          $w \propto \mathrm{AUC} - 0{,}5$ & \textbf{0,6662} & \textbf{0,6198} & \textbf{0,5618} \\
+          \bottomrule
+        \end{tabular}
+      \end{block}
+      \begin{alertblock}{Hiệu ứng pha loãng trọng số}
+        \scriptsize
+        AUC 4 mô hình sát nhau (0,616--0,671) nên $w \in [0,24; 0,26]$ gần như đều, làm mô hình yếu kéo nhẹ MLP xuống.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 10: BẢNG TỔNG HỢP BÀI TOÁN NHỊ PHÂN & ĐƯỜNG CONG ROC
+% ------------------------------------------------------------------------------
+\subsection{Kết quả nhị phân \& ROC}
+\begin{frame}{Kết quả bài toán nhị phân \& Đường cong ROC (Bước 11)}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      \scriptsize
+      \begin{tabular}{@{}lccccc@{}}
+        \toprule
+        \textbf{Mô hình} & \textbf{Acc} & \textbf{AUC} & \textbf{Prec} & \textbf{Rec} & \textbf{F1} \\
+        \midrule
+        \textbf{MLP} & \textbf{0,6212} & \textbf{0,6683} & 0,5950 & \textbf{0,5950} & \textbf{0,5950} \\
+        Ensemble ($w\propto\text{AUC}$) & 0,6192 & 0,6644 & \textbf{0,6095} & 0,5171 & 0,5595 \\
+        Random Forest & 0,6085 & 0,6537 & 0,6010 & 0,4848 & 0,5367 \\
+        Logistic Regression & 0,5992 & 0,6344 & 0,5913 & 0,4631 & 0,5194 \\
+        Decision Tree & 0,5876 & 0,6140 & 0,5652 & 0,5119 & 0,5372 \\
+        \bottomrule
+      \end{tabular}
+      {\tiny\textit{Mốc đoán lớp đa số: Accuracy = 0,5323; ngưỡng quyết định mặc định t = 0,5.}}
+
+      \vspace{0.15cm}
+      \begin{exampleblock}{3 điểm nổi bật trên tập test (20.518 mẫu)}
+        \scriptsize
+        \begin{itemize}
+          \item \textbf{Vượt trội mốc cơ sở:} Cả 5 mô hình đạt Acc 58,8--62,1\%, khớp với khoảng 59--63\% của Wang (CS229).
+          \item \textbf{Thứ hạng nhất quán:} MLP $>$ Ensemble $>$ RF $>$ LR $>$ DT ở cả Accuracy lẫn AUC-ROC.
+          \item \textbf{Ensemble vs MLP:} Vượt 3 thành viên còn lại nhưng không vượt MLP đơn (0,6644 vs 0,6683) do hiệu ứng pha loãng.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{hinh/roc_curves.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 11: CONFUSION MATRIX NHỊ PHÂN & CÂU HỎI MỞ
+% ------------------------------------------------------------------------------
+\subsection{Confusion Matrix nhị phân}
+\begin{frame}{Confusion Matrix nhị phân \& Câu hỏi mở}
+  \centering
+  \includegraphics[width=\linewidth,height=0.33\textheight,keepaspectratio]{hinh/confusion_binary.png}
+
+  \vspace{0.15cm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Đánh đổi Recall -- Precision ở ngưỡng $t=0,5$}
+        \scriptsize
+        \begin{itemize}
+          \item \textbf{MLP} bắt được nhiều ca tái nhập viện nhất (\textbf{Recall 59,5\%}), đổi lại báo nhầm 35,6\% ca \texttt{NO}.
+          \item \textbf{Ensemble} có \textbf{Precision cao nhất (60,95\%)}, nhưng Recall giảm còn 51,7\%.
+          \item \textbf{RF \& LR} thiên về an toàn (Recall chỉ 48,5\% và 46,3\%).
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{alertblock}{Nghịch lý: Khoảng cách giữa các mô hình quá nhỏ}
+        \scriptsize
+        \begin{itemize}
+          \item Từ cây đơn đến MLP/Ensemble, chênh lệch AUC tối đa chỉ \textbf{0,054}; lớp \texttt{<30} vẫn chưa được phát hiện.
+          \item \textbf{Kết luận trung gian:} Giới hạn không nằm ở thuật toán phức tạp hơn, mà nằm ở \textbf{Class Imbalance} và \textbf{PCA 60 chiều} (5,55\% phương sai).
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% PHẦN 3: HỒ BÁ CHIẾN (Slides 12 - 16)
+% ==============================================================================
+\section{3. Phân tích chuyên sâu \& Kết luận}
+
+% ------------------------------------------------------------------------------
+% SLIDE 12: KIỂM CHỨNG NÚT THẮT #1 - CLASS IMBALANCE
+% ------------------------------------------------------------------------------
+\subsection{Class Imbalance}
+\begin{frame}{Nút thắt \#1: Ảnh hưởng của Class Imbalance (\texttt{y\_multi})}
+  \begin{block}{Thí nghiệm trên Random Forest đa lớp (50 cây, \texttt{max\_depth = None}, 60 PC)}
+    \scriptsize
+    Nhóm \texttt{<30} chỉ chiếm \textbf{11,47\%} tập test (2.353 mẫu). Thử bật \texttt{class\_weight="balanced"} để phạt nặng khi bỏ sót lớp thiểu số.
+  \end{block}
+
+  \vspace{0.12cm}
+  \centering
+  \small
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    \textbf{Mô hình} & \textbf{Accuracy} & \textbf{Macro-F1} & \textbf{Recall \texttt{<30}} & \textbf{Recall \texttt{>30}} & \textbf{Recall \texttt{NO}} & \textbf{Số lần đoán \texttt{<30}} \\
+    \midrule
+    RF không \texttt{class\_weight} & 0,5492 & \textbf{0,3587} & 0,76\% & 33,05\% & 81,08\% & 59 / 2.353 \\
+    RF \texttt{class\_weight="balanced"} & 0,5502 & 0,3542 & 0,89\% & 29,93\% & 83,31\% & \textbf{59 / 2.353} \\
+    \midrule
+    \textit{Mốc luôn đoán \texttt{NO}} & \textit{0,5323} & \textit{0,2316} & \textit{0,00\%} & \textit{0,00\%} & \textit{100,00\%} & \textit{0 / 2.353} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.15cm}
+  \begin{alertblock}{Kết quả bất ngờ: Trọng số lớp đơn thuần không đủ}
+    \scriptsize
+    \begin{itemize}
+      \item Bật \texttt{class\_weight="balanced"} hầu như không thay đổi dự đoán: Recall \texttt{<30} chỉ nhích từ 0,76\% $\rightarrow$ 0,89\%, số lần đoán \texttt{<30} giữ nguyên \textbf{59 lần}, Macro-F1 giảm nhẹ.
+      \item \textbf{Lý do:} Với \texttt{max\_depth = None}, cây mọc sâu khớp gần hết tập train nên trọng số ít làm đổi nhãn ở nút lá $\rightarrow$ cần giới hạn độ sâu hoặc kết hợp resampling.
+    \end{itemize}
+  \end{alertblock}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 13: BÀI TOÁN NGƯỠNG QUYẾT ĐỊNH TRÊN NHÃN NHỊ PHÂN
+% ------------------------------------------------------------------------------
+\subsection{Ngưỡng quyết định}
+\begin{frame}{Bài toán ngưỡng quyết định trên nhãn nhị phân (\texttt{y\_bin})}
+  \centering
+  \small
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    \textbf{Ngưỡng (RF PCA: 400 cây, \texttt{depth=20})} & \textbf{Accuracy} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} & \textbf{AUC} \\
+    \midrule
+    Ngưỡng mặc định ($t = 0{,}50$) & \textbf{0,6085} & \textbf{0,6010} & 0,4848 & 0,5367 & 0,6537 \\
+    Ngưỡng tối ưu F1 trên validation ($t = 0{,}32$) & 0,5277 & 0,4974 & \textbf{0,9408} & \textbf{0,6507} & 0,6537 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.2cm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Hệ quả khi hạ ngưỡng xuống $t = 0{,}32$}
+        \scriptsize
+        \begin{itemize}
+          \item \textbf{Recall tăng vọt} 48,5\% $\rightarrow$ \textbf{94,1\%} và F1 tăng 0,537 $\rightarrow$ 0,651.
+          \item \textbf{Cái giá:} Precision tụt xuống dưới 50\% (49,7\%) và Accuracy giảm còn 52,8\% (thấp hơn mốc đoán \texttt{NO}).
+          \item \textbf{AUC giữ nguyên (0,6537):} mô hình không phân biệt tốt hơn, chỉ báo động ``tái nhập viện'' cho gần như mọi bệnh nhân.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{alertblock}{Nguyên tắc chọn ngưỡng trong lâm sàng}
+        \scriptsize
+        \begin{itemize}
+          \item Không tối ưu mù quáng theo F1 (vì lớp 1 chiếm gần một nửa dữ liệu khiến F1 tăng hình thức).
+          \item Ngưỡng triển khai thực tế phải dựa vào \textbf{chi phí y tế}: cân đối giữa \textbf{rủi ro bỏ sót ca nguy cơ} và \textbf{chi phí quá tải do cảnh báo nhầm}.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 14: KIỂM CHỨNG NÚT THẮT #2 - BỎ PCA, CHẠY RF TRÊN ONE-HOT
+% ------------------------------------------------------------------------------
+\subsection{RF trên One-Hot}
+\begin{frame}{Nút thắt \#2: Bỏ PCA --- Random Forest trực tiếp trên One-Hot}
+  \centering
+  \small
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    \textbf{Dữ liệu đầu vào (\texttt{y\_bin})} & \textbf{Số cây} & \textbf{\texttt{max\_depth}} & \textbf{AUC val} & \textbf{Test Acc} & \textbf{Test AUC} \\
+    \midrule
+    \textbf{One-Hot (chưa PCA, 2.396 cột)} & 200 & \texttt{None} & \textbf{0,6915} & \textbf{0,6413} & \textbf{0,6957} \\
+    PCA 60 chiều (Bước 08b) & 400 & 20 & 0,6542 & 0,6085 & 0,6537 \\
+    \midrule
+    \textit{Tham chiếu: MLP trên PCA 60 chiều} & -- & -- & \textit{0,6706} & \textit{0,6212} & \textit{0,6683} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.2cm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \begin{exampleblock}{Bước nhảy vọt khi loại bỏ PCA}
+        \scriptsize
+        \begin{itemize}
+          \item Tăng \textbf{+0,0420 AUC} và \textbf{+3,28 điểm \% Accuracy} so với Random Forest trên PCA.
+          \item Vượt xa cả \textbf{MLP tốt nhất trên PCA} (0,6683) dù chỉ dùng 200 cây.
+          \item Quét \texttt{max\_depth} $\in \{8, 12, 16, 20, \text{None}\}$: AUC val tăng đơn điệu từ 0,6780 lên \textbf{0,6915}.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Khẳng định nút thắt của pipeline}
+        \scriptsize
+        \begin{itemize}
+          \item Nén 2.396 cột xuống 60 PC (chỉ còn 5,55\% phương sai) làm mất phần lớn tín hiệu từ mã bệnh ICD-9 và đặc trưng thưa.
+          \item Chạy trực tiếp trên ma trận thưa vừa chính xác hơn, vừa giữ được khả năng \textbf{diễn giải theo thuộc tính gốc}.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 15: KHẢ NĂNG DIỄN GIẢI - FEATURE IMPORTANCE
+% ------------------------------------------------------------------------------
+\subsection{Feature Importance}
+\begin{frame}{Khả năng diễn giải: Feature Importance (MDI vs Permutation)}
+  \centering
+  \includegraphics[width=\linewidth,height=0.48\textheight,keepaspectratio]{hinh/rf_raw_importance.png}
+
+  \vspace{0.1cm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{Cái bẫy thiên vị của MDI (độ giảm Gini)}
+        \scriptsize
+        \begin{itemize}
+          \item Top 3 MDI: \texttt{diag\_1} (14,11\%), \texttt{diag\_2} (13,69\%), \texttt{diag\_3} (13,67\%) $\rightarrow$ chiếm \textbf{41,5\%}.
+          \item \textbf{Sai lệch:} 3 biến này bung thành 2.174 cột One-Hot nên được chọn chia nút liên tục trên tập train.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{exampleblock}{Permutation Importance (3.000 mẫu test)}
+        \scriptsize
+        \begin{itemize}
+          \item \textbf{\#1 \texttt{number\_inpatient}:} giảm \textbf{0,0470 AUC} (nhập viện nội trú năm trước).
+          \item \textbf{\#2 \texttt{discharge\_disposition\_id}:} giảm \textbf{0,0250 AUC} (cách xuất viện).
+          \item \textbf{\#3--\#5:} \texttt{number\_emergency} (0,0109), \texttt{number\_outpatient} (0,0098), \texttt{diag\_1} (0,0074) $\rightarrow$ khớp trực giác lâm sàng.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 16: KẾT LUẬN, HẠN CHẾ & HƯỚNG PHÁT TRIỂN
+% ------------------------------------------------------------------------------
+\subsection{Kết luận}
+\begin{frame}{Kết luận, Hạn chế \& Hướng phát triển}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.50\textwidth}
+      \begin{exampleblock}{4 kết luận chính}
+        \scriptsize
+        \begin{enumerate}
+          \item \textbf{Đa lớp:} Accuracy dễ đánh lừa; k-NN chưa scale đạt Macro-F1 cao nhất (0,3807), lớp \texttt{<30} vẫn là thách thức lớn nhất.
+          \item \textbf{Nhị phân trên PCA:} MLP dẫn đầu (AUC 0,6683), vượt Ensemble (0,6644) do trọng số sát nhau.
+          \item \textbf{Nút thắt PCA:} Bỏ PCA (RF trên One-Hot) đẩy AUC lên \textbf{0,6957} (+0,0420).
+          \item \textbf{Yếu tố lâm sàng cốt lõi:} \texttt{number\_inpatient} và \texttt{discharge\_disposition\_id} quan trọng nhất theo Permutation Importance.
+        \end{enumerate}
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{Hạn chế hiện tại}
+        \scriptsize
+        \begin{itemize}
+          \item Lớp \texttt{<30} (11\%) chưa được nhận diện hiệu quả ở mọi mô hình.
+          \item Mới cố định một \texttt{random\_state = 42}; chưa chạy lại MLP/LR trên One-Hot thưa.
+        \end{itemize}
+      \end{alertblock}
+      \begin{block}{Hướng phát triển}
+        \scriptsize
+        \begin{itemize}
+          \item Huấn luyện trực tiếp trên ma trận thưa / thử mô hình boosting (XGBoost, LightGBM).
+          \item Kết hợp resampling hoặc class-weight có giới hạn độ sâu; chọn ngưỡng theo chi phí y tế và kiểm định đa seed.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.18cm}
+  \centering
+  \begin{tikzpicture}
+    \node[fill=hcmutblue, text=white, rounded corners=4pt, font=\bfseries\small,
+          minimum width=0.72\textwidth, inner sep=5pt]
+      {Cảm ơn thầy và các bạn đã lắng nghe --- Rất mong nhận được câu hỏi \& góp ý!};
+  \end{tikzpicture}
+\end{frame}
+
+\end{document}
